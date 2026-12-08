@@ -1603,7 +1603,7 @@ function resetAll(){
    Har tabdeeli pehle confirm hoti hai; "Nahi" par kuch change nahi hota.
    Buttons wala tareeqa bilkul waisa hi rehta hai, agent sirf madadgaar hai. */
 var agentPending = null, agentAwait = null, agentPhotoFor = null;
-var agentSpeak = false, agentRec = null, agentListening = false;
+var agentSpeak = false, agentRec = null, agentListening = false, agentMicAsking = false;
 
 function agentMsg(text, who, actions, imgSrc){
   var chat = $("#chat"); if(!chat) return;
@@ -2197,12 +2197,7 @@ function bindAgent(){
   if(!SR){
     $("#voiceHint").textContent = "Is browser mein voice nahi chalti — likh kar hukm dein, agent waisa hi kaam karega.";
   }
-  $("#micBtn").addEventListener("click", function(){
-    if(agentListening){ stopAgentMic(); return; }
-    if(!SR){
-      agentSay("Is browser mein voice nahi chalti — likh kar hukm dein.");
-      return;
-    }
+  function startAgentRec(){
     agentRec = new SR();
     agentRec.lang = "ur-PK";
     agentRec.interimResults = true;
@@ -2219,7 +2214,7 @@ function bindAgent(){
     agentRec.onerror = function(ev){
       stopAgentMic();
       if(ev.error === "not-allowed" || ev.error === "service-not-allowed")
-        agentSay("Mic ki ijazat nahi mili — browser mein mic allow karein, ya likh kar hukm dein.");
+        agentSay("Mic ki ijazat nahi mili — mic dabaa kar Allow karein, ya likh kar hukm dein.");
       else if(ev.error === "no-speech")
         agentSay("Awaaz nahi aayi — mic dabaa kar dobara bolain.");
       else if(ev.error !== "aborted")
@@ -2235,11 +2230,39 @@ function bindAgent(){
     try{
       agentRec.start();
       agentListening = true;
-      this.classList.add("listening");
+      $("#micBtn").classList.add("listening");
       $("#agentInput").placeholder = "Sun raha hun… bolain";
       setTimeout(function(){ $("#agentInput").placeholder = "Hukm likhein… masalan iPhone 13 ki price 279999 kar do"; }, 8000);
     }catch(e){
       agentSay("Voice shuru nahi hui — likh kar hukm dein.");
+    }
+  }
+  $("#micBtn").addEventListener("click", function(){
+    if(agentListening){ stopAgentMic(); return; }
+    if(agentMicAsking) return;
+    if(!SR){
+      agentSay("Is browser mein voice nahi chalti — likh kar hukm dein.");
+      return;
+    }
+    /* Pehle browser se mic ki ijazat maango taake Allow ka option
+       wahin panel mein aaye — settings kholne ki zaroorat na pade. */
+    if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+      agentMicAsking = true;
+      $("#agentInput").placeholder = "Mic ki ijazat dein — Allow dabayein…";
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+        agentMicAsking = false;
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        startAgentRec();
+      }).catch(function(err){
+        agentMicAsking = false;
+        $("#agentInput").placeholder = "Hukm likhein… masalan iPhone 13 ki price 279999 kar do";
+        if(err && (err.name === "NotFoundError" || err.name === "OverconstrainedError"))
+          agentSay("Mic ki ijazat nahi mili — is device mein mic nahi mila, likh kar hukm dein.");
+        else
+          agentSay("Mic ki ijazat nahi mili — mic dabaa kar Allow karein, ya likh kar hukm dein.");
+      });
+    }else{
+      startAgentRec();
     }
   });
 }
