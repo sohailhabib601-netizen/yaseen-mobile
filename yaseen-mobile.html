@@ -3176,9 +3176,16 @@ if ("IntersectionObserver" in window){
     }
     return null;
   }
+  /* Asal (website wali) ibarat yaad rakhi jati hai: admin default alfaaz
+     par ho to website ki apni sajhi hui heading rehti hai, aur admin
+     tabdeeli wapas default par kare to asal ibarat laut aati hai —
+     test ke baad website bilkul pehle jaisi ho jati hai. */
+  var origText = {};
   function setText(sel, val, def){
-    if (val == null || val === "" || val === def) return;
-    var el = $(sel); if (el) el.textContent = val;
+    if (val == null || val === "") return;
+    var el = $(sel); if (!el) return;
+    if (!(sel in origText)) origText[sel] = el.textContent;
+    el.textContent = (val === def) ? origText[sel] : val;
   }
   function intl(num){
     var d = String(num || "").replace(/\D/g, "");
@@ -3198,12 +3205,17 @@ if ("IntersectionObserver" in window){
     if (!t) return;
     setText(".hero-tagline", t.tagline, DEF_TEXTS.tagline);
     setText(".hero-badge", t.heroBadge, DEF_TEXTS.heroBadge);
-    if (t.heroHeading && t.heroHeading !== DEF_TEXTS.heroHeading){
+    if (t.heroHeading){
       var h1 = $(".hero h1");
       if (h1){
-        var thin = h1.querySelector(".thin");
-        h1.textContent = t.heroHeading;
-        if (thin) h1.appendChild(thin);
+        if (!origText.__heroH1) origText.__heroH1 = h1.innerHTML;
+        if (t.heroHeading === DEF_TEXTS.heroHeading){
+          h1.innerHTML = origText.__heroH1;
+        } else {
+          var thin = h1.querySelector(".thin");
+          h1.textContent = t.heroHeading;
+          if (thin) h1.appendChild(thin);
+        }
       }
     }
     setText(".hero-sub", t.heroSub, DEF_TEXTS.heroSub);
@@ -3220,31 +3232,51 @@ if ("IntersectionObserver" in window){
     setText(".foot-base span", t.footerText, DEF_TEXTS.footerText);
   }
 
+  /* Maujooda number yaad rakha jata hai taake admin number badle ya
+     wapas asal par kare, dono surat mein har link update ho jaye. */
+  var curNum = {
+    waYaseen:{ intl:"923365514214", fmt:DEF_SHOP.waYaseen },
+    waMuneeb:{ intl:"923255165729", fmt:DEF_SHOP.waMuneeb },
+    callYaseen:{ intl:"923369580989", fmt:DEF_SHOP.callYaseen }
+  };
+  function applyNumber(key, newFmt){
+    if (!newFmt || newFmt === curNum[key].fmt) return;
+    var ni = swapNumber(curNum[key].intl, curNum[key].fmt, newFmt);
+    if (ni){ curNum[key] = { intl:ni, fmt:newFmt }; }
+  }
   function applyShop(sh){
     if (!sh) return;
-    if (sh.waYaseen && sh.waYaseen !== DEF_SHOP.waYaseen){
-      var ni = swapNumber("923365514214", DEF_SHOP.waYaseen, sh.waYaseen);
-      if (ni) WA = ni;
-      var wn = $(".wa-num"); if (wn) wn.textContent = sh.waYaseen;
-    }
-    if (sh.waMuneeb && sh.waMuneeb !== DEF_SHOP.waMuneeb)
-      swapNumber("923255165729", DEF_SHOP.waMuneeb, sh.waMuneeb);
-    if (sh.callYaseen && sh.callYaseen !== DEF_SHOP.callYaseen)
-      swapNumber("923369580989", DEF_SHOP.callYaseen, sh.callYaseen, true);
+    applyNumber("waYaseen", sh.waYaseen);
+    if (sh.waYaseen){ WA = curNum.waYaseen.intl;
+      var wn = $(".wa-num"); if (wn) wn.textContent = sh.waYaseen; }
+    applyNumber("waMuneeb", sh.waMuneeb);
+    applyNumber("callYaseen", sh.callYaseen);
     setText("#visit .addr", sh.address, DEF_SHOP.address);
-    if (sh.name && sh.name !== DEF_SHOP.name){
+    if (sh.name){
       setText(".brand b", sh.name, DEF_SHOP.name);
       var hs = $(".hero-shopname");
-      if (hs && hs.firstChild) hs.firstChild.textContent = sh.name + " ";
+      if (hs && hs.firstChild){
+        if (!origText.__shopName) origText.__shopName = hs.firstChild.textContent;
+        hs.firstChild.textContent = (sh.name === DEF_SHOP.name)
+          ? origText.__shopName : sh.name + " ";
+      }
     }
-    if (sh.place && sh.place !== DEF_SHOP.place){
-      var bs = $(".brand small"); if (bs) bs.textContent = "— " + sh.place;
-      var hp = $(".hs-place"); if (hp) hp.textContent = "— " + sh.place;
+    if (sh.place){
+      var bs = $(".brand small"), hp = $(".hs-place");
+      if (bs){ if (!origText.__brandPlace) origText.__brandPlace = bs.textContent;
+        bs.textContent = (sh.place === DEF_SHOP.place) ? origText.__brandPlace : "— " + sh.place; }
+      if (hp){ if (!origText.__hsPlace) origText.__hsPlace = hp.textContent;
+        hp.textContent = (sh.place === DEF_SHOP.place) ? origText.__hsPlace : "— " + sh.place; }
     }
     var dds = $all("#visit .hours dd");
     var hrs = [sh.hoursWeek, sh.hoursFri, sh.hoursSat, sh.hoursSun];
     var defHrs = [DEF_SHOP.hoursWeek, DEF_SHOP.hoursFri, DEF_SHOP.hoursSat, DEF_SHOP.hoursSun];
-    hrs.forEach(function(h, i){ if (h && h !== defHrs[i] && dds[i]) dds[i].textContent = h; });
+    hrs.forEach(function(h, i){
+      if (!h || !dds[i]) return;
+      var k = "__hours" + i;
+      if (!origText[k]) origText[k] = dds[i].textContent;
+      dds[i].textContent = (h === defHrs[i]) ? origText[k] : h;
+    });
   }
 
   function catArray(cat){ return cat === "iphone" ? IPHONES : cat === "android" ? ANDROIDS : ACC; }
@@ -3327,18 +3359,24 @@ if ("IntersectionObserver" in window){
     ALL = IPHONES.concat(ANDROIDS).concat(ACC);
   }
 
+  var origRepair = null;
   function applyRepair(list){
     if (!list) return;
+    if (!origRepair) origRepair = JSON.parse(JSON.stringify(REP["and-budget"]));
     list.forEach(function(r){
-      if (!r || !r.key || !(r.key in DEF_REPAIR)) return;
+      if (!r || !r.key || !(r.key in DEF_REPAIR) || !REP["and-budget"][r.key]) return;
       var price = Number(r.price);
-      if (price > 0 && price !== DEF_REPAIR[r.key] && REP["and-budget"][r.key]){
+      if (!(price > 0)) return;
+      if (price === DEF_REPAIR[r.key]){
+        REP["and-budget"][r.key] = origRepair[r.key].slice();
+      } else {
         REP["and-budget"][r.key][0] = price;
-        if (REP["and-budget"][r.key][1] < price) REP["and-budget"][r.key][1] = price;
+        REP["and-budget"][r.key][1] = Math.max(origRepair[r.key][1], price);
       }
     });
   }
 
+  var lastDown = null;
   function applyQist(q){
     if (!q) return;
     var plans = asArray(q.plans);
@@ -3359,44 +3397,77 @@ if ("IntersectionObserver" in window){
       }
     }
     var down = Number(q.down);
-    if (down >= 10 && down <= 60 && down !== 20){
+    if (down >= 10 && down <= 60 && down !== lastDown){
+      lastDown = down;
       var slider = $("#calcDown");
       if (slider) slider.value = down;
     }
   }
 
   function apply(state){
-    applyProducts(asArray(state.products));
-    applyTexts(state.texts);
-    applyShop(state.shop);
-    applyRepair(asArray(state.repair));
-    applyQist(state.qist);
+    /* har hissa alag try mein — ek hisse ki ghalti baqi tabdeeli
+       (khaas kar prices) ko lagne se na roke */
+    try{ applyProducts(asArray(state.products)); }catch(e){}
+    try{ applyTexts(state.texts); }catch(e){}
+    try{ applyShop(state.shop); }catch(e){}
+    try{ applyRepair(asArray(state.repair)); }catch(e){}
+    try{ applyQist(state.qist); }catch(e){}
     drawIphones(); drawAndroids(); drawAcc(); drawDeals();
     /* qist calculator ki list bhi naye rates ke saath */
-    var keep = calcSel.value;
-    calcSel.innerHTML = ANDROIDS.filter(function(p){ return p.brand !== "Samsung" && p.brand !== "Honor"; })
-      .map(function(p){ return '<option value="' + p.id + '">' + p.name + " — " + rs(p.price) + ' se (est.)</option>'; }).join("");
-    if (keep && byId(keep)) calcSel.value = keep;
-    drawCalc();
+    try{
+      var keep = calcSel.value;
+      calcSel.innerHTML = ANDROIDS.filter(function(p){ return p.brand !== "Samsung" && p.brand !== "Honor"; })
+        .map(function(p){ return '<option value="' + p.id + '">' + p.name + " — " + rs(p.price) + ' se (est.)</option>'; }).join("");
+      if (keep && byId(keep)) calcSel.value = keep;
+      drawCalc();
+    }catch(e){}
     window.__ymLiveApplied = Date.now();
+    document.documentElement.setAttribute("data-live", "on");
   }
 
+  /* Pehle sirf chhota sa updatedAt check hota hai; poora data sirf tab
+     aata hai jab admin panel mein asal tabdeeli save hui ho. Is se har
+     poll par poori catalogue (photos samet) dobara download nahi hoti,
+     aur tabdeeli chand second mein website par nazar aa jati hai.
+     Fetch fail ho jaye to thodi dair baad khud dobara koshish hoti hai —
+     pehle fail hone par poora minute rukna parta tha. */
+  var lastStamp = null, fetching = false, retryMs = 3000;
+  function fetchSite(){
+    if (fetching) return;
+    fetching = true;
+    fetch(DB + "/site.json", { cache: "no-store" })
+      .then(function(r){ return r.ok ? r.text() : null; })
+      .then(function(txt){
+        fetching = false;
+        if (!txt || txt === "null") return;
+        retryMs = 3000;
+        if (txt === lastJson) return;
+        var state = unwrap(JSON.parse(txt));
+        if (!state) return;
+        lastJson = txt;
+        if (state.updatedAt != null) lastStamp = state.updatedAt;
+        apply(state);
+      })
+      .catch(function(){
+        fetching = false;
+        /* net/database na mile to website waisi hi; jald dobara koshish */
+        setTimeout(poll, retryMs);
+        retryMs = Math.min(retryMs * 2, 30000);
+      });
+  }
   function poll(){
     try{
-      fetch(DB + "/.json", { cache: "no-store" })
-        .then(function(r){ return r.ok ? r.text() : null; })
-        .then(function(txt){
-          if (!txt || txt === "null" || txt === lastJson) return;
-          var state = unwrap(JSON.parse(txt));
-          if (!state) return;
-          lastJson = txt;
-          apply(state);
+      if (lastStamp == null){ fetchSite(); return; }
+      fetch(DB + "/site/updatedAt.json", { cache: "no-store" })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(stamp){
+          if (stamp == null || stamp !== lastStamp) fetchSite();
         })
-        .catch(function(){ /* net/database na mile to website waisi hi */ });
+        .catch(function(){ fetchSite(); });
     }catch(e){ /* purana browser — embedded data hi chalega */ }
   }
-  setTimeout(poll, 1600);
-  setInterval(function(){ if (!document.hidden) poll(); }, 60000);
+  poll();
+  setInterval(function(){ if (!document.hidden) poll(); }, 15000);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) poll(); });
 })();
 </script>
