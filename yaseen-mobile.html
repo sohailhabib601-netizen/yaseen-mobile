@@ -1110,6 +1110,21 @@
         .card::after{display:none}
       }
     </style>
+    <style>
+      /* ===== v37: mobile par WhatsApp float hero pill se chipka lagta tha =====
+         390px par 58px wala button right:18/bottom:18 par hero pill ke
+         kinare se sirf ~10px door tha — pill ke saath chipka hua lagta
+         tha. Ab mobile par button thoda chhota (50px) aur corner ki
+         taraf neeche/side par hai (right:12, bottom:10), pill se ~24px
+         ka saaf faasla ban gaya hai aur dono alag-alag nazar aate hain.
+         Desktop par button bilkul waisa hi hai, baaki kuch nahi badla. */
+      @media (max-width:640px){
+        .wa-float{width:50px;height:50px;
+          right:calc(12px + env(safe-area-inset-right,0px));
+          bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+        .wa-float svg{width:25px;height:25px}
+      }
+    </style>
 </head>
 <body>
 
