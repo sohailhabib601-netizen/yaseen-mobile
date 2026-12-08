@@ -2116,7 +2116,7 @@ function selOf(p){
 }
 function cardHTML(p){
   var sel = selOf(p);
-  var pr = priceOf(p), ol = oldFor(p, sel.storage), off = ol > pr ? Math.round((1 - pr/ol) * 100) : 0;
+  var pr = priceOf(p), ol = oldFor(p, sel.storage), off = ol > pr ? Math.floor((1 - pr/ol) * 100) : 0;
   var vars = p.storage.map(function(s){ return '<button type="button" data-var="' + p.id + '" data-s="' + s + '"' + (s===sel.storage ? ' class="on"' : '') + '>' + s + '</button>'; }).join("");
   var fins = "";
   if (p.finishes){
@@ -2271,7 +2271,7 @@ function syncSpecs(p){
 }
 function syncCardPrices(p){
   var pr = priceOf(p), ol = oldFor(p, selOf(p).storage);
-  var off = ol > pr ? Math.round((1 - pr/ol) * 100) : 0;
+  var off = ol > pr ? Math.floor((1 - pr/ol) * 100) : 0;
   $all('[data-price-for="' + p.id + '"]').forEach(function(el){ el.textContent = rs(pr); });
   $all('[data-old-for="' + p.id + '"]').forEach(function(el){ el.textContent = rs(ol); });
   $all('[data-qist-for="' + p.id + '"]').forEach(function(el){ el.textContent = rs(qistMonthly(pr, 9)) + "/month"; });
